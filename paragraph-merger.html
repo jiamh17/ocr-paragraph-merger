@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCR 段落合并工具</title>
+  <style>
+    /* ====== CSS 变量（淡蓝色主题） ====== */
+    :root {
+      --bg-page: #f0f6fb;
+      --bg-card: #ffffff;
+      --bg-file-info: #f5f9fd;
+      --btn-primary: #5b9bd5;
+      --btn-primary-hover: #4a8bc4;
+      --btn-text: #ffffff;
+      --accent: #1976d2;
+      --border: #d0e3f5;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --text-muted: #999999;
+      --success: #4caf50;
+      --error: #e74c3c;
+      --disabled: #b0bec5;
+      --progress-bg: #e8f0f8;
+      --card-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      --radius-card: 12px;
+      --radius-btn: 8px;
+      --radius-sm: 6px;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "微软雅黑", sans-serif;
+    }
+
+    /* ====== 全局重置 ====== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px 20px;
+      line-height: 1.6;
+    }
+
+    /* ====== 主容器 ====== */
+    .app-container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ====== 头部 ====== */
+    .app-header {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .app-header .icon {
+      font-size: 42px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .app-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.5px;
+    }
+
+    .app-header .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* ====== 卡片 ====== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 28px 24px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* ====== 按钮 ====== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 500;
+      font-family: var(--font-family);
+      border: none;
+      border-radius: var(--radius-btn);
+      cursor: pointer;
+      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--btn-primary);
+      color: var(--btn-text);
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+      box-shadow: 0 2px 8px rgba(91, 155, 213, 0.35);
+    }
+
+    .btn-primary:disabled {
+      background: var(--disabled);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-download {
+      background: var(--success);
+      color: #fff;
+      width: 100%;
+      font-size: 16px;
+      padding: 14px 28px;
+    }
+
+    .btn-download:hover {
+      background: #43a047;
+      box-shadow: 0 2px 8px rgba(76, 175, 80, 0.35);
+    }
+
+    .save-hint {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--success);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .save-hint-muted {
+      color: var(--text-muted);
+    }
+
+    .header-info {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .btn-download:disabled {
+      background: var(--disabled);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ====== 文件选择卡片 ====== */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .upload-zone:hover {
+      border-color: var(--btn-primary);
+      background: #fafcfe;
+    }
+
+    .upload-zone .upload-icon {
+      font-size: 36px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .upload-zone .upload-text {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .upload-zone .upload-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 隐藏原生 file input */
+    #fileInput {
+      display: none;
+    }
+
+    /* ====== 文件信息条 ====== */
+    .file-info {
+      display: none;
+      background: var(--bg-file-info);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-top: 16px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .file-info.visible {
+      display: flex;
+    }
+
+    .file-info .file-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .file-info .file-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-info .file-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-info .file-size {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .file-info .file-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .file-info .file-remove:hover {
+      color: var(--error);
+    }
+
+    /* ====== 进度条区域 ====== */
+    .progress-section {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .progress-section.visible {
+      display: block;
+    }
+
+    .progress-bar-outer {
+      width: 100%;
+      height: 8px;
+      background: var(--progress-bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar-inner {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-bar-inner.done {
+      background: var(--success);
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* ====== 结果信息 ====== */
+    .result-info {
+      display: none;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .result-info.visible {
+      display: block;
+    }
+
+    .result-info .merged-count {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* ====== 错误提示 ====== */
+    .error-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #fdecea;
+      border: 1px solid #f5c6cb;
+      border-radius: var(--radius-sm);
+      color: var(--error);
+      font-size: 13px;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    /* ====== 页脚 ====== */
+    .app-footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 560px) {
+      body {
+        padding: 24px 16px;
+        align-items: flex-start;
+      }
+
+      .app-header h1 {
+        font-size: 20px;
+      }
+
+      .card {
+        padding: 20px 16px;
+      }
+
+      .btn {
+        padding: 12px 20px;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- 头部 -->
+    <header class="app-header">
+      <span class="icon">📄</span>
+      <h1>OCR 段落合并工具</h1>
+      <p class="subtitle">自动修复 PDF 扫描导致的段落拆分问题</p>
+    </header>
+
+    <!-- 步骤 1：选择文件 -->
+    <div class="card" id="cardUpload">
+      <div class="card-title">
+        <span class="step">1</span> 选择文件
+      </div>
+      <div class="upload-zone" id="uploadZone">
+        <span class="upload-icon">📁</span>
+        <span class="upload-text">点击选择文件</span>
+        <span class="upload-hint">支持 .docx / .md 格式，最大 50MB</span>
+      </div>
+      <input type="file" id="fileInput" accept=".docx,.md">
+
+      <!-- 文件信息条 -->
+      <div class="file-info" id="fileInfo">
+        <span class="file-icon" id="fileIcon">📘</span>
+        <div class="file-details">
+          <div class="file-name" id="fileName">—</div>
+          <div class="file-size" id="fileSize">—</div>
+        </div>
+        <button class="file-remove" id="fileRemove" title="移除文件">✕</button>
+      </div>
+    </div>
+
+    <!-- 步骤 2：处理文件 -->
+    <div class="card" id="cardProcess">
+      <div class="card-title">
+        <span class="step">2</span> 处理文件
+      </div>
+      <button class="btn btn-primary" id="btnProcess" disabled>
+        ⚙️ 开始处理
+      </button>
+
+      <!-- 进度条 -->
+      <div class="progress-section" id="progressSection">
+        <div class="progress-bar-outer">
+          <div class="progress-bar-inner" id="progressBar"></div>
+        </div>
+        <div class="progress-text" id="progressText">准备中...</div>
+      </div>
+
+      <!-- 结果统计 -->
+      <div class="result-info" id="resultInfo">
+        处理完成！共合并了 <span class="merged-count" id="mergedCount">0</span> 处段落。
+        <div class="header-info" id="headerInfo"></div>
+      </div>
+
+      <!-- 错误提示 -->
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <!-- 步骤 3：保存文件 -->
+    <div class="card" id="cardDownload">
+      <div class="card-title">
+        <span class="step">3</span> 保存文件
+      </div>
+      <button class="btn btn-download" id="btnDownload" disabled>
+        ⬇ 保存处理后的文件
+      </button>
+      <div class="save-hint" id="saveHint"></div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="app-footer">
+      OCR 段落合并工具 v1.6 · 所有处理均在本地浏览器中完成，不会上传文件
+    </footer>
+
+  </div>
+
+  <script>
+    /* ====== DOM 引用 ====== */
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileIcon = document.getElementById('fileIcon');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const fileRemove = document.getElementById('fileRemove');
+    const btnProcess = document.getElementById('btnProcess');
+    const btnDownload = document.getElementById('btnDownload');
+    const progressSection = document.getElementById('progressSection');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const resultInfo = document.getElementById('resultInfo');
+    const mergedCount = document.getElementById('mergedCount');
+    const errorMsg = document.getElementById('errorMsg');
+
+    /* ====== 状态 ====== */
+    const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+    const ALLOWED_EXTENSIONS = ['.docx', '.md'];
+    const HEADER_REPEAT_THRESHOLD = 3; // 页眉判定：标准化后相同文本至少出现的次数
+    const HEADER_MAX_LENGTH = 80;      // 页眉判定：标准化后文本长度上限
+    let selectedFile = null;
+    let processedBlob = null;
+    let processedFileName = null;
+
+    /* ====== 工具函数 ====== */
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function getFileExtension(name) {
+      const dot = name.lastIndexOf('.');
+      return dot >= 0 ? name.slice(dot).toLowerCase() : '';
+    }
+
+    function getFileIcon(ext) {
+      if (ext === '.docx') return '📘';
+      if (ext === '.md') return '📝';
+      return '📄';
+    }
+
+    function hideError() {
+      errorMsg.classList.remove('visible');
+      errorMsg.textContent = '';
+    }
+
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorMsg.classList.add('visible');
+    }
+
+    function resetUI() {
+      progressSection.classList.remove('visible');
+      progressBar.style.width = '0%';
+      progressBar.classList.remove('done');
+      progressText.textContent = '准备中...';
+      resultInfo.classList.remove('visible');
+      mergedCount.textContent = '0';
+      btnDownload.disabled = true;
+      processedBlob = null;
+      processedFileName = null;
+      hideError();
+    }
+
+    /* ====== 文件选择 ====== */
+    uploadZone.addEventListener('click', function(e) {
+      e.preventDefault();
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function() {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      hideError();
+      resetUI();
+
+      // 格式校验
+      const ext = getFileExtension(file.name);
+      if (!ALLOWED_EXTENSIONS.includes(ext)) {
+        showError('不支持的文件格式，请选择 .docx 或 .md 文件。');
+        fileInput.value = '';
+        return;
+      }
+
+      // 大小校验
+      if (file.size > MAX_FILE_SIZE) {
+        showError('文件大小超过 50MB 限制，请选择较小的文件。');
+        fileInput.value = '';
+        return;
+      }
+
+      // 校验通过，更新 UI
+      selectedFile = file;
+      fileName.textContent = file.name;
+      fileSize.textContent = formatFileSize(file.size);
+      fileIcon.textContent = getFileIcon(ext);
+      fileInfo.classList.add('visible');
+      btnProcess.disabled = false;
+    });
+
+    /* ====== 移除文件 ====== */
+    fileRemove.addEventListener('click', function() {
+      selectedFile = null;
+      fileInput.value = '';
+      fileInfo.classList.remove('visible');
+      btnProcess.disabled = true;
+      resetUI();
+      hideError();
+    });
+
+    /* ====== 段落合并规则引擎 ====== */
+
+    /**
+     * 终端标点：段落以这些符号结尾，表示语义完整，不应合并
+     */
+    const TERMINAL_PUNCTUATION = new Set([
+      '。', '！', '？', '.', '!', '?', '…', '～'
+    ]);
+
+    /**
+     * 延续标点：段落以这些符号结尾，说明句子被截断，应该合并
+     * 逗号、分号、冒号、破折号等不可能是一个段落的正常结尾
+     */
+    const CONTINUATION_PUNCTUATION = new Set([
+      '，', '、', '；', '：', ',', ';', ':', '—', '-', '「', '『', '（', '《',
+      '\'', '"', '(', '[', '{'
+    ]);
+
+    /* ====== 语种检测 ====== */
+
+    /**
+     * 检测文档主要语言
+     * 统计 CJK 字符与拉丁字母的比例来判断
+     * @param {string} text - 全文文本
+     * @returns {'zh' | 'en'}
+     */
+    function detectLanguage(text) {
+      if (!text) return 'zh';
+
+      let cjkCount = 0;
+      let latinCount = 0;
+
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        // CJK 统一表意文字 + 扩展区
+        if ((code >= 0x4E00 && code <= 0x9FFF) ||
+            (code >= 0x3400 && code <= 0x4DBF) ||
+            (code >= 0xF900 && code <= 0xFAFF)) {
+          cjkCount++;
+        }
+        // 拉丁字母 A-Z a-z
+        else if ((code >= 0x41 && code <= 0x5A) ||
+                 (code >= 0x61 && code <= 0x7A)) {
+          latinCount++;
+        }
+      }
+
+      // CJK 字符多于拉丁字母 → 中文，否则 → 英文
+      return cjkCount > latinCount ? 'zh' : 'en';
+    }
+
+    /**
+     * 获取合并时的拼接分隔符
+     * 中文直接拼接，英文需要空格分隔单词
+     * @param {'zh' | 'en'} lang
+     * @returns {string}
+     */
+    function getMergeSeparator(lang) {
+      return lang === 'en' ? ' ' : '';
+    }
+
+    /**
+     * 拼接两个待合并的段落
+     * 英文模式下，若前段末尾是连字符 "-"（OCR 断行换行符），
+     * 删除连字符并直接拼接（不插入空格）："re-" + "source" → "resource"
+     * @param {string} left - 前一段落（可能是累积文本）
+     * @param {string} right - 后一段落
+     * @param {'zh' | 'en'} lang - 文档语言
+     * @returns {string}
+     */
+    function joinParagraphs(left, right, lang) {
+      if (lang === 'en' && left.trimEnd().endsWith('-')) {
+        return left.trimEnd().slice(0, -1) + right;
+      }
+      return left + getMergeSeparator(lang) + right;
+    }
+
+    /** 英文常见学术标题关键词 */
+    const ENGLISH_TITLES = new Set([
+      'abstract', 'introduction', 'conclusion', 'references', 'bibliography',
+      'acknowledgments', 'acknowledgements', 'methodology', 'discussion',
+      'results', 'summary', 'preface', 'foreword', 'glossary', 'index',
+      'appendix', 'table of contents', 'background', 'related work',
+      'future work', 'limitations', 'recommendations'
+    ]);
+
+    /**
+     * 识别标题模式：即使文本很短，如果匹配标题特征就不合并
+     * @param {string} text - 段落文本
+     * @param {'zh' | 'en'} lang - 文档语言
+     * @returns {boolean}
+     */
+    function looksLikeTitle(text, lang) {
+      if (!text) return false;
+      const t = text.trim();
+
+      // === 通用规则（两种语言都适用） ===
+
+      // 极短文本（≤5字）大概率是标题
+      if (t.length <= 5) return true;
+
+      // 阿拉伯数字序号："1."、"1.1"、"1、"、"1)" 等
+      // 带标点的序号直接判定；数字+空格形式仅限短行（避免"2025 was..."类长段落被误判）
+      if (/^\d+(\.\d+)*[\.、．)）]/.test(t)) return true;
+      if (t.length <= 20 && /^\d+(\.\d+)*\s/.test(t)) return true;
+
+      // 罗马数字："I."、"II."、"IV." 等
+      // 带标点的序号直接判定；罗马数字+空格形式仅限短行（避免"I chose..."类长段落被误判）
+      if (/^[IVX]+[\.\)]/.test(t)) return true;
+      if (t.length <= 20 && /^[IVX]+\s/.test(t)) return true;
+
+      // 单字母序号："A."、"a)" 等
+      if (/^[A-Za-z][\.\)]\s/.test(t)) return true;
+
+      // === 中文专属规则 ===
+
+      if (lang === 'zh') {
+        // "第X章"、"第X节"、"第X部分" 等
+        if (/^第[一二三四五六七八九十百千\d]+[章节部分课回]/.test(t)) return true;
+
+        // 中文数字序号开头："一、二、三..."、"一) 二)"
+        if (/^[一二三四五六七八九十]+[、．.)）\s]/.test(t)) return true;
+
+        // 纯数字（不超过3位）
+        if (/^\d{1,3}$/.test(t)) return true;
+      }
+
+      // === 英文专属规则 ===
+
+      if (lang === 'en') {
+        // "Chapter X"、"Section X"、"Part X"
+        if (/^(chapter|section|part|appendix)\s+[IVX\d]+/i.test(t)) return true;
+
+        // 学术标题关键词（精确匹配）
+        if (ENGLISH_TITLES.has(t.toLowerCase())) return true;
+
+        // 全大写短行（字母 ≥3 且全部大写）如 "ABSTRACT"、"RESULTS"
+        const letters = t.replace(/[^A-Za-z]/g, '');
+        if (letters.length >= 3 && letters === letters.toUpperCase() && t === t.toUpperCase()) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    /**
+     * 获取段落有效长度（去除 markdown 标记和空白）
+     */
+    function getEffectiveLength(text) {
+      if (!text) return 0;
+      const cleaned = text.trim()
+        .replace(/^#+\s*/, '')        // markdown 标题
+        .replace(/^[-*+]\s+/, '')      // 无序列表
+        .replace(/^\d+[.、]\s*/, '');  // 有序列表
+      return cleaned.length;
+    }
+
+    /**
+     * 识别特殊段落：Markdown 标题、分隔线、列表项
+     * 这些段落永远不应该参与合并
+     * @param {string} text - 段落文本
+     * @returns {boolean}
+     */
+    function isHeadingOrSeparator(text) {
+      if (!text) return false;
+      const trimmed = text.trim();
+
+      // Markdown 标题：以 # 开头（# ## ### 等）
+      if (/^#{1,6}\s/.test(trimmed)) return true;
+
+      // Markdown 分隔线：整行由重复的 - * _ = 组成（至少3个）
+      if (/^[-*_=]{3,}\s*$/.test(trimmed)) return true;
+
+      // Markdown 无序列表项：- * + 开头
+      if (/^[-*+]\s+/.test(trimmed)) return true;
+
+      // Markdown 有序列表项：数字序号开头
+      if (/^\d+[.、)]\s+/.test(trimmed)) return true;
+
+      return false;
+    }
+
+    /**
+     * 判断当前段落是否应该与下一个段落合并
+     * @param {string} current - 当前段落文本（可能是已合并的累积文本）
+     * @param {string} next - 下一个段落文本
+     * @returns {boolean}
+     */
+    function shouldMerge(current, next, lang) {
+      if (!next) return false;
+
+      // 0. Markdown 标题或分隔线 → 绝不合并
+      if (isHeadingOrSeparator(current)) return false;
+      if (isHeadingOrSeparator(next)) return false;
+
+      const lastChar = current.trimEnd().slice(-1);
+
+      // 1. 终端标点 → 段落语义完整，不合并
+      if (TERMINAL_PUNCTUATION.has(lastChar)) return false;
+
+      // 2. 延续标点 → 句子被截断，一定合并（优先级最高，无视标题检查）
+      if (CONTINUATION_PUNCTUATION.has(lastChar)) return true;
+
+      // 3. 末尾无标点 → 大概率被截断，但需排除标题模式
+      if (looksLikeTitle(current, lang)) return false;
+      if (looksLikeTitle(next, lang)) return false;
+
+      return true;
+    }
+
+    /**
+     * 对段落数组应用合并规则（原地修改，连续合并）
+     * @param {string[]} paragraphs - 段落文本数组
+     * @returns {{ paragraphs: string[], mergedCount: number }}
+     */
+    function mergeParagraphs(paragraphs, lang) {
+      if (!paragraphs || paragraphs.length <= 1) {
+        return { paragraphs: paragraphs || [], mergedCount: 0 };
+      }
+
+      const merged = [];
+      let i = 0;
+      let mergedCount = 0;
+
+      while (i < paragraphs.length) {
+        let accumulated = paragraphs[i];
+
+        // 持续检查：累积文本能否与下一段合并
+        while (i + 1 < paragraphs.length && shouldMerge(accumulated, paragraphs[i + 1], lang)) {
+          accumulated = joinParagraphs(accumulated, paragraphs[i + 1], lang);
+          i++;
+          mergedCount++;
+        }
+
+        merged.push(accumulated);
+        i++;
+      }
+
+      return { paragraphs: merged, mergedCount: mergedCount };
+    }
+
+    /* ====== MD 格式处理 ====== */
+
+    /**
+     * 将 MD 文本分割为段落数组
+     * 以连续空行作为段落分隔
+     */
+    function splitMdToParagraphs(text) {
+      if (!text || text.trim().length === 0) return [];
+      // 先规范化换行符
+      const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      // 按连续空行分割（段落之间至少有一个空行）
+      const blocks = normalized.split(/\n\s*\n/);
+      // 过滤掉纯空白块，保留有内容的段落
+      return blocks.map(function(b) { return b.trim(); }).filter(function(b) { return b.length > 0; });
+    }
+
+    /**
+     * 将段落数组合并为 MD 文本
+     */
+    function paragraphsToMd(paragraphs) {
+      return paragraphs.join('\n\n');
+    }
+
+    /* ====== 重复页眉检测 ====== */
+
+    /**
+     * 标准化段落文本用于页眉重复检测
+     * 去除 Markdown 标题/列表标记、统一小写、压缩空白
+     * @param {string} text - 段落文本
+     * @returns {string}
+     */
+    function normalizeForHeader(text) {
+      if (!text) return '';
+      return text.trim()
+        .replace(/^#{1,6}\s*/, '')      // markdown 标题标记
+        .replace(/^[-*+]\s+/, '')        // 无序列表标记
+        .replace(/^\d+[.、)]\s+/, '')    // 有序列表标记
+        .toLowerCase()
+        .replace(/\s+/g, ' ');           // 压缩空白
+    }
+
+    /**
+     * 检测重复页眉行：短且独立成段、全文重复出现 ≥ HEADER_REPEAT_THRESHOLD 次
+     * @param {string[]} paragraphs - 段落文本数组
+     * @returns {Map<string, number>} 标准化文本 → 出现次数（仅重复页眉组）
+     */
+    function findRepeatedHeaders(paragraphs) {
+      const counts = new Map();
+      for (let i = 0; i < paragraphs.length; i++) {
+        const norm = normalizeForHeader(paragraphs[i]);
+        if (!norm || norm.length > HEADER_MAX_LENGTH) continue; // 只统计短行
+        counts.set(norm, (counts.get(norm) || 0) + 1);
+      }
+      const headers = new Map();
+      counts.forEach(function(count, norm) {
+        if (count >= HEADER_REPEAT_THRESHOLD) headers.set(norm, count);
+      });
+      return headers;
+    }
+
+    /**
+     * 判断段落是否为重复页眉行
+     * @param {string} text - 段落文本
+     * @param {Map<string, number>} headers - findRepeatedHeaders 的结果
+     * @returns {boolean}
+     */
+    function isRepeatedHeader(text, headers) {
+      return headers.has(normalizeForHeader(text));
+    }
+
+    /**
+     * 从段落数组中移除重复页眉行
+     * @param {string[]} paragraphs - 段落文本数组
+     * @returns {{ paragraphs: string[], removedCount: number, removedTexts: string[] }}
+     */
+    function removeRepeatedHeaders(paragraphs) {
+      const headers = findRepeatedHeaders(paragraphs);
+      if (headers.size === 0) {
+        return { paragraphs: paragraphs, removedCount: 0, removedTexts: [] };
+      }
+
+      const kept = [];
+      let removedCount = 0;
+      const removedTextSet = new Set();
+      for (let i = 0; i < paragraphs.length; i++) {
+        if (isRepeatedHeader(paragraphs[i], headers)) {
+          removedCount++;
+          if (removedTextSet.size < 3) removedTextSet.add(paragraphs[i].trim());
+        } else {
+          kept.push(paragraphs[i]);
+        }
+      }
+      return {
+        paragraphs: kept,
+        removedCount: removedCount,
+        removedTexts: Array.from(removedTextSet)
+      };
+    }
+
+    /**
+     * 处理 MD 文件内容
+     */
+    function processMd(text) {
+      const lang = detectLanguage(text);
+      const paragraphs = splitMdToParagraphs(text);
+
+      // 先移除重复页眉行，再执行合并
+      const headerResult = removeRepeatedHeaders(paragraphs);
+      if (headerResult.removedCount > 0 && headerResult.paragraphs.length === 0) {
+        throw new Error('文档内容全部为重复页眉行，没有可处理的正文');
+      }
+
+      const result = mergeParagraphs(headerResult.paragraphs, lang);
+      const outputText = paragraphsToMd(result.paragraphs);
+      return {
+        outputText: outputText,
+        mergedCount: result.mergedCount,
+        lang: lang,
+        removedHeaderCount: headerResult.removedCount,
+        removedHeaderTexts: headerResult.removedTexts
+      };
+    }
+
+    /* ====== JSZip 动态加载 ====== */
+
+    let jszipReady = false;
+    let jszipLoading = false;
+    let jszipPromise = null;
+
+    /** JSZip 备用 CDN 列表，按顺序尝试 */
+    const JSZIP_CDNS = [
+      'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+      'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
+      'https://fastly.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+    ];
+
+    /**
+     * 从单个 CDN 加载 JSZip
+     * @param {string} src - CDN 地址
+     * @returns {Promise<void>}
+     */
+    function loadJSZipFrom(src) {
+      return new Promise(function(resolve, reject) {
+        var script = document.createElement('script');
+        script.src = src;
+        script.onload = function() {
+          if (typeof JSZip !== 'undefined') {
+            resolve();
+          } else {
+            reject(new Error('CDN 响应异常'));
+          }
+        };
+        script.onerror = function() {
+          reject(new Error('CDN 加载失败'));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    /**
+     * 动态加载 JSZip 库（仅在处理 DOCX 时需要）
+     * 依次尝试多个 CDN，全部失败才报错
+     * @returns {Promise<void>}
+     */
+    function loadJSZip() {
+      // 已经加载成功
+      if (jszipReady) return Promise.resolve();
+      // 正在加载中，返回同一个 Promise
+      if (jszipLoading) return jszipPromise;
+      // 如果全局已有 JSZip（比如之前加载过）
+      if (typeof JSZip !== 'undefined') {
+        jszipReady = true;
+        return Promise.resolve();
+      }
+
+      jszipLoading = true;
+      jszipPromise = (function tryLoad() {
+        var attempts = JSZIP_CDNS.slice();
+
+        function next() {
+          if (attempts.length === 0) {
+            throw new Error('无法加载处理组件（JSZip），请检查网络连接后刷新页面重试。');
+          }
+          var src = attempts.shift();
+          return loadJSZipFrom(src).catch(function() {
+            return next(); // 当前 CDN 失败，尝试下一个
+          });
+        }
+
+        return next();
+      })().then(function() {
+        jszipReady = true;
+        jszipLoading = false;
+      }).catch(function(err) {
+        jszipLoading = false;
+        jszipPromise = null;
+        throw err;
+      });
+
+      return jszipPromise;
+    }
+
+    /* ====== DOCX 格式处理 ====== */
+
+    /** OOXML 命名空间 */
+    const NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+    /**
+     * 判断 <w:p> 元素是否为标题段落
+     * 三层检测：样式名 → 大纲级别 → 排版特征（加粗/居中/大字号）
+     * @param {Element} pElement - <w:p> 段落元素
+     * @param {string} text - 段落文本
+     * @returns {boolean}
+     */
+    function isHeadingParagraph(pElement, text) {
+      const pPr = pElement.getElementsByTagNameNS(NS_W, 'pPr')[0];
+      if (!pPr) return false;
+
+      // 1. 样式名检测：Heading / Title / 标题（中文版 Word 用 "标题 1"）
+      const pStyle = pPr.getElementsByTagNameNS(NS_W, 'pStyle')[0];
+      if (pStyle) {
+        const styleVal = pStyle.getAttributeNS(NS_W, 'val') || '';
+        if (/heading|title|标题/i.test(styleVal)) return true;
+      }
+
+      // 2. 大纲级别检测：Word 为标题设置 outlineLvl 0-8
+      if (pPr.getElementsByTagNameNS(NS_W, 'outlineLvl')[0]) return true;
+
+      // 3. 排版特征检测（兜底：OCR 工具生成的文件可能没有样式）
+      //    全段加粗 + 字号大（≥14pt）或居中 → 大概率是标题
+      let allBold = false;
+      let maxSize = 0;
+      let isCentered = false;
+
+      const jc = pPr.getElementsByTagNameNS(NS_W, 'jc')[0];
+      if (jc && (jc.getAttributeNS(NS_W, 'val') || '') === 'center') {
+        isCentered = true;
+      }
+
+      const runs = pElement.getElementsByTagNameNS(NS_W, 'r');
+      if (runs.length > 0) {
+        allBold = true;
+        for (let r = 0; r < runs.length; r++) {
+          const rPr = runs[r].getElementsByTagNameNS(NS_W, 'rPr')[0];
+          if (!rPr) { allBold = false; break; }
+          // 检查加粗
+          const b = rPr.getElementsByTagNameNS(NS_W, 'b')[0];
+          const bVal = b ? (b.getAttributeNS(NS_W, 'val') || 'true') : null;
+          if (!b || bVal === 'false' || bVal === '0') { allBold = false; break; }
+          // 记录最大字号（单位：半点，14pt = 28）
+          const sz = rPr.getElementsByTagNameNS(NS_W, 'sz')[0];
+          if (sz) {
+            const szVal = parseInt(sz.getAttributeNS(NS_W, 'val') || '0', 10);
+            if (szVal > maxSize) maxSize = szVal;
+          }
+        }
+      }
+
+      const trimmedLen = (text || '').trim().length;
+      // 加粗 + 大字 → 标题；加粗 + 居中 + 不太长 → 标题
+      if (allBold && (maxSize >= 28 || (isCentered && trimmedLen <= 30))) return true;
+
+      return false;
+    }
+
+    /**
+     * 从 DOCX 的 document.xml 中提取段落文本，同时检测标题样式
+     * @param {Document} xmlDoc - 解析后的 XML Document
+     * @returns {{ paragraphs: string[], pElements: Element[], isHeading: boolean[] }}
+     */
+    function extractParagraphsFromXml(xmlDoc) {
+      const body = xmlDoc.getElementsByTagNameNS(NS_W, 'body')[0];
+      if (!body) throw new Error('无法解析文档内容：找不到 body 元素');
+
+      const pElements = [];
+      const paragraphs = [];
+      const isHeading = [];
+
+      // 遍历 body 的直接子元素，只取 <w:p>
+      const children = body.childNodes;
+      for (let i = 0; i < children.length; i++) {
+        const node = children[i];
+        if (node.nodeType === Node.ELEMENT_NODE && node.localName === 'p' && node.namespaceURI === NS_W) {
+          pElements.push(node);
+
+          // 提取所有 <w:t> 的文本
+          const tElements = node.getElementsByTagNameNS(NS_W, 't');
+          let text = '';
+          for (let j = 0; j < tElements.length; j++) {
+            text += tElements[j].textContent || '';
+          }
+          paragraphs.push(text);
+
+          // 标题检测（需要文本辅助判断）
+          isHeading.push(isHeadingParagraph(node, text));
+        }
+      }
+
+      return { paragraphs: paragraphs, pElements: pElements, isHeading: isHeading };
+    }
+
+    /**
+     * 在 XML 中合并两个 <w:p> 元素
+     * 将 nextP 的所有 <w:r> 子元素追加到 currentP 的末尾
+     */
+    function mergePElements(currentP, nextP, sep) {
+      // 如果需要分隔符（英文空格），先在 currentP 末尾插入一个空格 <w:r>
+      if (sep) {
+        const spaceR = currentP.ownerDocument.createElementNS(NS_W, 'r');
+        const spaceT = currentP.ownerDocument.createElementNS(NS_W, 't');
+        spaceT.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        spaceT.textContent = sep;
+        spaceR.appendChild(spaceT);
+        currentP.appendChild(spaceR);
+      }
+
+      // 收集 nextP 的所有 <w:r> 子元素
+      const runsToMove = [];
+      const children = nextP.childNodes;
+      for (let i = 0; i < children.length; i++) {
+        const node = children[i];
+        if (node.nodeType === Node.ELEMENT_NODE && node.localName === 'r' && node.namespaceURI === NS_W) {
+          runsToMove.push(node);
+        }
+      }
+
+      // 追加到 currentP 末尾
+      for (let i = 0; i < runsToMove.length; i++) {
+        currentP.appendChild(runsToMove[i].cloneNode(true));
+      }
+
+      // 删除 nextP
+      nextP.parentNode.removeChild(nextP);
+    }
+
+    /**
+     * 删除段落 XML 末尾的连字符 "-"（英文断行换行符）
+     * 从最后一个 <w:t> 起向前查找，删除其末尾的 "-"
+     * @param {Element} p - <w:p> 段落元素
+     */
+    function removeTrailingHyphenFromP(p) {
+      const tElements = p.getElementsByTagNameNS(NS_W, 't');
+      for (let k = tElements.length - 1; k >= 0; k--) {
+        const t = tElements[k];
+        if (t.textContent && t.textContent.trimEnd().endsWith('-')) {
+          t.textContent = t.textContent.trimEnd().slice(0, -1);
+          return;
+        }
+      }
+    }
+
+    /**
+     * 处理 DOCX 文件
+     * @param {ArrayBuffer} arrayBuffer - 文件二进制数据
+     * @returns {Promise<{ outputBlob: Blob, mergedCount: number, fileName: string }>}
+     */
+    async function processDocx(arrayBuffer) {
+      // 1. 加载 ZIP
+      updateProgress(20, '正在解压文档...');
+      const zip = await JSZip.loadAsync(arrayBuffer);
+
+      // 2. 读取 document.xml
+      const docXmlPath = 'word/document.xml';
+      const docXmlFile = zip.file(docXmlPath);
+      if (!docXmlFile) throw new Error('无法在 DOCX 中找到 word/document.xml');
+
+      updateProgress(35, '正在解析文档结构...');
+      const docXmlText = await docXmlFile.async('text');
+
+      // 3. 解析 XML
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(docXmlText, 'application/xml');
+
+      // 检查解析错误
+      const parseError = xmlDoc.querySelector('parsererror');
+      if (parseError) throw new Error('XML 解析失败：文档格式可能已损坏');
+
+      // 4. 提取段落
+      updateProgress(50, '正在提取段落...');
+      const { paragraphs, pElements, isHeading } = extractParagraphsFromXml(xmlDoc);
+
+      // 语种检测（基于提取的段落文本）
+      updateProgress(55, '正在检测文档语言...');
+      const lang = detectLanguage(paragraphs.join(' '));
+      const sep = getMergeSeparator(lang);
+
+      if (paragraphs.length === 0) {
+        // 空文档，直接返回原文件
+        updateProgress(90, '文档中没有段落，无需处理...');
+        const outputBlob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+        return {
+          outputBlob: outputBlob,
+          mergedCount: 0,
+          fileName: selectedFile.name.replace(/\.docx$/i, '') + '_merged.docx',
+          lang: lang
+        };
+      }
+
+      // 移除重复页眉行（与 MD 路径共用检测逻辑）
+      updateProgress(58, '正在检测重复页眉...');
+      const headerResult = removeRepeatedHeaders(paragraphs);
+      if (headerResult.removedCount > 0) {
+        const headers = findRepeatedHeaders(paragraphs);
+        // 从后往前移除，同步删除 XML 元素与三个平行数组，避免索引失效
+        for (let idx = paragraphs.length - 1; idx >= 0; idx--) {
+          if (!isRepeatedHeader(paragraphs[idx], headers)) continue;
+          pElements[idx].parentNode.removeChild(pElements[idx]);
+          paragraphs.splice(idx, 1);
+          pElements.splice(idx, 1);
+          isHeading.splice(idx, 1);
+        }
+      }
+
+      // 5. 应用合并规则
+      updateProgress(65, '正在分析段落结构...');
+
+      const mergedCount = { value: 0 };
+      let i = 0;
+      while (i < paragraphs.length) {
+        // 当前段是标题 → 跳过，不参与合并
+        if (isHeading[i]) {
+          i++;
+          continue;
+        }
+
+        let mergedText = paragraphs[i];
+        let j = i;
+
+        // 检查是否可以与后续段落合并
+        while (j + 1 < paragraphs.length
+               && !isHeading[j + 1]                        // 下一段不是标题
+               && shouldMerge(mergedText, paragraphs[j + 1], lang)) {
+          mergedText = joinParagraphs(mergedText, paragraphs[j + 1], lang);
+          j++;
+        }
+
+        // 如果有需要合并的段落，执行 XML 级别的合并
+        if (j > i) {
+          updateProgress(70, '正在合并段落 (' + (i + 1) + '/' + paragraphs.length + ')...');
+          // 从前往后依次合并，确保内容顺序正确
+          let accText = paragraphs[i];
+          for (let k = i + 1; k <= j; k++) {
+            // 英文断行连字符：删除前段末尾的 "-" 且不插空格（与 MD 路径保持一致）
+            const stripHyphen = lang === 'en' && accText.trimEnd().endsWith('-');
+            if (stripHyphen) removeTrailingHyphenFromP(pElements[i]);
+            mergePElements(pElements[i], pElements[k], stripHyphen ? '' : sep);
+            accText = joinParagraphs(accText, paragraphs[k], lang);
+            mergedCount.value++;
+          }
+          // 同时更新 paragraphs 和 isHeading 数组以保持后续判断一致
+          paragraphs[i] = mergedText;
+          paragraphs.splice(i + 1, j - i);
+          pElements.splice(i + 1, j - i);
+          isHeading.splice(i + 1, j - i);
+        }
+
+        i++;
+      }
+
+      // 6. 序列化修改后的 XML
+      updateProgress(85, '正在重新打包文档...');
+      const serializer = new XMLSerializer();
+      const modifiedDocXml = serializer.serializeToString(xmlDoc);
+
+      // 7. 更新 ZIP 中的 document.xml
+      zip.file(docXmlPath, modifiedDocXml);
+
+      // 8. 生成新的 DOCX Blob
+      const outputBlob = await zip.generateAsync({
+        type: 'blob',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+
+      return {
+        outputBlob: outputBlob,
+        mergedCount: mergedCount.value,
+        fileName: selectedFile.name.replace(/\.docx$/i, '') + '_merged.docx',
+        lang: lang,
+        removedHeaderCount: headerResult.removedCount,
+        removedHeaderTexts: headerResult.removedTexts
+      };
+    }
+
+    /* ====== 更新进度条 ====== */
+    function updateProgress(percent, message) {
+      progressBar.style.width = percent + '%';
+      progressText.textContent = message;
+    }
+
+    /**
+     * 在结果区显示重复页眉移除信息
+     * @param {{ removedHeaderCount: number, removedHeaderTexts: string[] }} result
+     */
+    function showHeaderInfo(result) {
+      const headerInfo = document.getElementById('headerInfo');
+      headerInfo.textContent = (result.removedHeaderCount > 0)
+        ? '已移除 ' + result.removedHeaderCount + ' 处重复页眉行：' + (result.removedHeaderTexts || []).join('、')
+        : '';
+    }
+
+    /* ====== 处理按钮 ====== */
+    btnProcess.addEventListener('click', function() {
+      if (!selectedFile) return;
+
+      hideError();
+      resultInfo.classList.remove('visible');
+      document.getElementById('headerInfo').textContent = '';
+      progressSection.classList.add('visible');
+      btnProcess.disabled = true;
+      btnDownload.disabled = true;
+      updateProgress(5, '正在读取文件...');
+
+      const reader = new FileReader();
+      const ext = getFileExtension(selectedFile.name);
+
+      if (ext === '.md') {
+        // MD 文件：以文本方式读取
+        reader.onload = function(e) {
+          updateProgress(30, '正在分析段落...');
+          // 使用 setTimeout 让 UI 有时间刷新
+          setTimeout(function() {
+            try {
+              const text = e.target.result;
+              if (!text.trim()) {
+                throw new Error('文件内容为空，无需处理');
+              }
+              updateProgress(60, '正在合并段落...');
+              const result = processMd(text);
+              const langLabel = result.lang === 'en' ? '英文' : '中文';
+              updateProgress(90, '正在准备输出文件...');
+
+              // 生成输出 Blob
+              processedBlob = new Blob([result.outputText], { type: 'text/markdown;charset=utf-8' });
+              processedFileName = selectedFile.name.replace(/\.md$/i, '') + '_merged.md';
+
+              updateProgress(100, '处理完成！（检测为' + langLabel + '文档，共合并 ' + result.mergedCount + ' 处段落）');
+              progressBar.classList.add('done');
+              mergedCount.textContent = result.mergedCount;
+              showHeaderInfo(result);
+              resultInfo.classList.add('visible');
+              btnDownload.disabled = false;
+            } catch (err) {
+              showError('处理文件时出错：' + err.message);
+              updateProgress(0, '处理失败');
+              btnProcess.disabled = false;
+            }
+          }, 100);
+        };
+        reader.onerror = function() {
+          showError('读取文件失败，请重试。');
+          updateProgress(0, '读取失败');
+          btnProcess.disabled = false;
+        };
+        reader.readAsText(selectedFile, 'UTF-8');
+
+      } else if (ext === '.docx') {
+        // DOCX 文件：先加载 JSZip，再以 ArrayBuffer 方式读取
+        updateProgress(5, '正在加载处理组件...');
+        loadJSZip()
+          .then(function() {
+            updateProgress(10, '正在读取文件...');
+            reader.onload = function(e) {
+              updateProgress(20, '正在解压文档...');
+              setTimeout(function() {
+                processDocx(e.target.result)
+                  .then(function(result) {
+                    processedBlob = result.outputBlob;
+                    processedFileName = result.fileName;
+                    const langLabel = result.lang === 'en' ? '英文' : '中文';
+                    updateProgress(100, '处理完成！（检测为' + langLabel + '文档，共合并 ' + result.mergedCount + ' 处段落）');
+                    progressBar.classList.add('done');
+                    mergedCount.textContent = result.mergedCount;
+                    showHeaderInfo(result);
+                    resultInfo.classList.add('visible');
+                    btnDownload.disabled = false;
+                  })
+                  .catch(function(err) {
+                    showError('处理 DOCX 文件时出错：' + err.message);
+                    updateProgress(0, '处理失败');
+                    btnProcess.disabled = false;
+                  });
+              }, 100);
+            };
+            reader.onerror = function() {
+              showError('读取文件失败，请重试。');
+              updateProgress(0, '读取失败');
+              btnProcess.disabled = false;
+            };
+            reader.readAsArrayBuffer(selectedFile);
+          })
+          .catch(function(err) {
+            showError(err.message);
+            progressSection.classList.remove('visible');
+            btnProcess.disabled = false;
+          });
+      }
+    });
+
+    /* ====== 下载按钮 ====== */
+
+    /**
+     * 回退方案：通过 <a download> 触发浏览器下载（保存到默认下载目录）
+     */
+    function downloadViaAnchor() {
+      const url = URL.createObjectURL(processedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = processedFileName || 'merged_output';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      // 延迟释放 Blob URL
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    /**
+     * 优先方案：弹出系统「另存为」对话框，用户可保存到任意位置（Chrome/Edge）
+     * @returns {Promise<'saved' | 'cancelled' | 'unavailable'>}
+     */
+    async function saveViaPicker() {
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: processedFileName || 'merged_output'
+        });
+        const writable = await handle.createWritable();
+        await writable.write(processedBlob);
+        await writable.close();
+        return 'saved';
+      } catch (err) {
+        // 用户主动取消对话框 → 不下载、不回退
+        if (err.name === 'AbortError') return 'cancelled';
+        // 其他异常（API 受限等）→ 回退到普通下载
+        return 'unavailable';
+      }
+    }
+
+    btnDownload.addEventListener('click', async function() {
+      if (!processedBlob) return;
+
+      const saveHint = document.getElementById('saveHint');
+      saveHint.textContent = '';
+      saveHint.classList.remove('save-hint-muted');
+
+      // Chrome/Edge 支持时优先弹「另存为」，让用户选保存位置
+      if (window.showSaveFilePicker) {
+        const result = await saveViaPicker();
+        if (result === 'saved') {
+          saveHint.textContent = '✓ 文件已保存到所选位置';
+          return;
+        }
+        if (result === 'cancelled') {
+          saveHint.textContent = '已取消保存';
+          saveHint.classList.add('save-hint-muted');
+          return;
+        }
+      }
+
+      // 浏览器不支持或 API 异常 → 回退到默认下载行为
+      downloadViaAnchor();
+      saveHint.textContent = '已开始下载（浏览器默认下载目录）';
+    });
+  </script>
+</body>
+</html>
